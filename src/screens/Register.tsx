@@ -92,7 +92,7 @@ export function Register({ form, onChange, onBack, onSubmit, onFillSample, force
 
   return (
     <Screen
-      title="물건 올리기"
+      title="물건 올리기 · 1/2"
       onBack={onBack}
       bottom={
         <Button block disabled={!valid || submitting} onClick={submit}>
