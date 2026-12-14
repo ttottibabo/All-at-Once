@@ -1,14 +1,76 @@
-import { ToastProvider } from './components/Toast'
-import { Screen } from './components/Screen'
-import { Button } from './components/Button'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Item } from './types'
+import { loadItems, saveItems } from './lib/storage'
+import { getAlerts, HOUR } from './lib/alerts'
+import { scenarioItems } from './mocks/scenarios'
+import { ToastProvider, useToast } from './components/Toast'
+import { Home } from './screens/Home'
+
+type Route = { name: 'home' }
+
+function AppInner() {
+  const toast = useToast()
+  const [route, setRoute] = useState<Route>({ name: 'home' })
+  const [items, setItems] = useState<Item[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  // 사진은 저장하지 않고 이번 방문 동안 메모리에만 둔다 (P-02②)
+  const [photos] = useState<Record<string, string>>({})
+  const [now, setNow] = useState(() => Date.now())
+
+  // 0-01 Loading: localStorage 읽기
+  useEffect(() => {
+    const res = loadItems()
+    setItems(res.items)
+    setLoadFailed(!res.ok)
+    setLoading(false)
+  }, [])
+
+  // 저장 (실패해도 메모리 상태로 계속 동작)
+  useEffect(() => {
+    if (!loading) saveItems(items)
+  }, [items, loading])
+
+  // 홈으로 올 때마다 알림 조건을 다시 계산 (앱을 연 시점에 계산 · P-04③)
+  useEffect(() => {
+    if (route.name === 'home') setNow(Date.now())
+  }, [route])
+
+  void setRoute // FE-08부터 사용
+  const alerts = useMemo(() => getAlerts(items, now), [items, now])
+
+  const fillSample = useCallback(() => setItems(scenarioItems()), [])
+
+  const ageSold = useCallback(() => {
+    const t = Date.now()
+    setItems((prev) => prev.map((it) => (it.status === 'sold' ? { ...it, soldAt: t - 3 * HOUR } : it)))
+    setNow(t)
+  }, [])
+
+  return (
+    <>
+      {route.name === 'home' && (
+        <Home
+          loading={loading}
+          loadFailed={loadFailed}
+          items={items}
+          alerts={alerts}
+          photoOf={(id) => photos[id]}
+          onAdd={() => toast('FE-08에서 연결')}
+          onSold={() => toast('FE-12에서 연결')}
+          onOpenCleanup={() => toast('FE-13에서 연결')}
+          onFillSample={fillSample}
+          onAgeSold={ageSold}
+        />
+      )}
+    </>
+  )
+}
 
 export default function App() {
   return (
     <ToastProvider>
-      <Screen bottom={<Button block>+ 물건 올리기</Button>}>
-        <h1 className="text-xl font-bold">한번에판매</h1>
-        <p className="mt-1 text-sm text-sub">한번에판매 · 팔리면 남은 글까지 한 번에 정리</p>
-      </Screen>
+      <AppInner />
     </ToastProvider>
   )
 }
