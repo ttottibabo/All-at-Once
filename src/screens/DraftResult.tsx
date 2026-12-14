@@ -154,10 +154,10 @@ export function DraftResult(props: Props) {
 
       {/* 다시 만들기 · 복사 */}
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={regen} disabled={regenLeft <= 0 || regenerating}>
+        <Button variant="secondary" className="whitespace-nowrap px-2 text-[14px]" onClick={regen} disabled={regenLeft <= 0 || regenerating}>
           ↻ 다시 만들기 · {regenLeft}번 남음
         </Button>
-        <Button variant="secondary" onClick={copy}>
+        <Button variant="secondary" className="whitespace-nowrap px-2 text-[14px]" onClick={copy}>
           ⧉ 이 글 복사
         </Button>
       </div>
