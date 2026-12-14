@@ -64,7 +64,8 @@ function AppInner() {
   // 등록 흐름 상태 — 메모리에만 둔다 (spec 5-1)
   const [drafts, setDrafts] = useState<Draft[] | null>(null)
   const [filledByFallback, setFilledByFallback] = useState(false)
-  const [confirmed, setConfirmed] = useState(false)
+  // 앱(탭)별 "확인했어요" (UT-04)
+  const [confirmed, setConfirmed] = useState<Partial<Record<Platform, boolean>>>({})
   const [regenUsed, setRegenUsed] = useState(0)
   const failStreak = useRef(0)
   const pendingKind = useRef<GenKind>('initial')
@@ -115,7 +116,7 @@ function AppInner() {
     setForm(EMPTY_FORM)
     setDrafts(null)
     setFilledByFallback(false)
-    setConfirmed(false)
+    setConfirmed({})
     setRegenUsed(0)
     failStreak.current = 0
     setRoute({ name: 'register' })
@@ -124,7 +125,7 @@ function AppInner() {
   const fillWithFallback = (input: DraftInput) => {
     setDrafts(buildFallbackDrafts(input))
     setFilledByFallback(true)
-    setConfirmed(false)
+    setConfirmed({})
     setRoute({ name: 'draftResult' })
   }
 
@@ -142,7 +143,7 @@ function AppInner() {
         failStreak.current = 0
         setDrafts(result)
         setFilledByFallback(false)
-        setConfirmed(false) // 새 초안이 나오면 확인 체크는 풀린다
+        setConfirmed({}) // 새 초안이 나오면 모든 앱의 확인 체크가 풀린다
         if (kind === 'regen') setRegenUsed((n) => Math.min(MAX_REGEN, n + 1)) // 실패·취소는 횟수에서 제외
         setRoute({ name: 'draftResult' })
       })
@@ -166,7 +167,7 @@ function AppInner() {
   }
 
   const saveItem = () => {
-    if (!drafts || !confirmed) return
+    if (!drafts || !drafts.every((d) => confirmed[d.platform])) return
     const input = toInput(form)
     const id = newId()
     const item: Item = {
@@ -256,7 +257,7 @@ function AppInner() {
           onChangeDraft={(platform, next) => setDrafts((ds) => ds && ds.map((d) => (d.platform === platform ? next : d)))}
           filledByFallback={filledByFallback}
           confirmed={confirmed}
-          onConfirm={setConfirmed}
+          onConfirm={(platform, v) => setConfirmed((c) => ({ ...c, [platform]: v }))}
           regenUsed={regenUsed}
           onRegen={() => runGenerate('regen')}
           onCopy={async (d) => {

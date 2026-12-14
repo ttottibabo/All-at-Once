@@ -11,8 +11,9 @@ type Props = {
   drafts: Draft[]
   onChangeDraft: (platform: Platform, next: Draft) => void
   filledByFallback: boolean
-  confirmed: boolean
-  onConfirm: (v: boolean) => void
+  /** 앱(탭)별 "확인했어요" (UT-04) */
+  confirmed: Partial<Record<Platform, boolean>>
+  onConfirm: (platform: Platform, v: boolean) => void
   regenUsed: number
   onRegen: () => void
   onCopy: (draft: Draft) => void
@@ -32,9 +33,12 @@ export function DraftResult(props: Props) {
 
   const current = drafts.find((d) => d.platform === tab) ?? drafts[0]
   const regenLeft = MAX_REGEN - regenUsed
+  const confirmedCount = drafts.filter((d) => confirmed[d.platform]).length
+  const allConfirmed = confirmedCount === drafts.length // 모든 앱을 확인해야 저장 가능 (P-01⑤)
+  const currentConfirmed = !!confirmed[current.platform]
 
   const save = () => {
-    if (!confirmed || saving) return
+    if (!allConfirmed || saving) return
     setSaving(true) // 누르는 즉시 비활성
     onSave()
   }
@@ -58,7 +62,7 @@ export function DraftResult(props: Props) {
       title="앱별 초안 · 2/2"
       onBack={onBack}
       bottom={
-        <Button block disabled={!confirmed || saving} onClick={save}>
+        <Button block disabled={!allConfirmed || saving} onClick={save}>
           저장하고 판매 시작
         </Button>
       }
@@ -74,16 +78,22 @@ export function DraftResult(props: Props) {
       <div role="tablist" aria-label="앱별 초안" className="flex gap-1 rounded-xl bg-line/60 p-1">
         {drafts.map((d) => {
           const on = d.platform === tab
+          const ok = !!confirmed[d.platform]
           return (
             <button
               key={d.platform}
               role="tab"
               type="button"
               aria-selected={on}
+              aria-label={`${PLATFORM_NAME[d.platform]}${ok ? ' · 확인했어요' : ''}`}
               onClick={() => setTab(d.platform)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-[15px] font-semibold ${on ? 'bg-surface text-ink shadow-sm' : 'text-sub'}`}
             >
-              <span className={`h-2 w-2 rounded-full ${PLATFORM_DOT[d.platform]}`} aria-hidden="true" />
+              {ok ? (
+                <span className="font-bold text-success" aria-hidden="true">✓</span>
+              ) : (
+                <span className={`h-2 w-2 rounded-full ${PLATFORM_DOT[d.platform]}`} aria-hidden="true" />
+              )}
               {PLATFORM_NAME[d.platform]}
             </button>
           )
@@ -126,9 +136,20 @@ export function DraftResult(props: Props) {
           <span aria-hidden="true">⚠️</span>확인 필요: 하자·가격이 입력값과 같은지 체크해 주세요
         </p>
         <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-surface px-3">
-          <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} className="h-5 w-5 accent-primary" />
-          <span className="text-[15px] font-semibold">확인했어요</span>
+          <input
+            type="checkbox"
+            checked={currentConfirmed}
+            onChange={(e) => onConfirm(current.platform, e.target.checked)}
+            className="h-5 w-5 accent-primary"
+          />
+          <span className="flex-1 text-[15px] font-semibold">확인했어요</span>
+          <span className="text-[13px] text-sub">{PLATFORM_NAME[current.platform]}</span>
         </label>
+        {drafts.length > 1 && (
+          <p className="mt-2 text-[13px] text-sub">
+            확인한 앱 {confirmedCount}/{drafts.length}
+          </p>
+        )}
       </div>
 
       {/* 다시 만들기 · 복사 */}
