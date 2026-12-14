@@ -20,6 +20,8 @@ export type Item = {
   /** epoch ms */
   completedAt: number | null
   cleaned: Partial<Record<Platform, boolean>>
+  /** 저장 시점의 앱별 초안 (사용자 수정본). 예전·예시 데이터에는 없을 수 있다 (UT-05) */
+  drafts?: Draft[]
 }
 
 /** 1-01 입력값 */

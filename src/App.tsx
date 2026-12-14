@@ -13,6 +13,7 @@ import { DraftResult, MAX_REGEN } from './screens/DraftResult'
 import { DraftError } from './screens/DraftError'
 import { SoldSheet } from './screens/SoldSheet'
 import { Cleanup } from './screens/Cleanup'
+import { DraftsSheet } from './screens/DraftsSheet'
 
 type Route =
   | { name: 'home' }
@@ -182,6 +183,7 @@ function AppInner() {
       soldAt: null,
       completedAt: null,
       cleaned: {},
+      drafts, // 사용자가 고친 그대로 저장 (UT-05)
     }
     setItems((prev) => [item, ...prev])
     if (form.photos[0]) setPhotos((p) => ({ ...p, [id]: form.photos[0].url }))
@@ -193,6 +195,13 @@ function AppInner() {
   /* ───────── 0-01 → 2-02 → 2-03 판매 완료·정리 ───────── */
   const [sheetItemId, setSheetItemId] = useState<string | null>(null)
   const sheetItem = items.find((it) => it.id === sheetItemId) ?? null
+
+  // 홈 [초안 보기·복사] 바텀시트 (UT-05)
+  const [draftsItemId, setDraftsItemId] = useState<string | null>(null)
+  const draftsItem = items.find((it) => it.id === draftsItemId) ?? null
+  const copyDraft = async (d: Draft) => {
+    if (await copyText(draftToText(d))) toast('복사했어요')
+  }
 
   const updateItem = (id: string, fn: (it: Item) => Item) => setItems((prev) => prev.map((it) => (it.id === id ? fn(it) : it)))
 
@@ -235,6 +244,7 @@ function AppInner() {
           onAdd={startRegister}
           onSold={markSold}
           onOpenCleanup={(id) => setRoute({ name: 'cleanup', id })}
+          onViewDrafts={setDraftsItemId}
           onFillSample={fillSample}
           onAgeSold={ageSold}
         />
@@ -283,7 +293,10 @@ function AppInner() {
         />
       )}
       {route.name === 'home' && (
-        <SoldSheet key={sheetItemId ?? 'none'} item={sheetItem} onClose={() => setSheetItemId(null)} onPick={pickSoldPlatform} />
+        <SoldSheet key={`sold-${sheetItemId ?? 'none'}`} item={sheetItem} onClose={() => setSheetItemId(null)} onPick={pickSoldPlatform} />
+      )}
+      {route.name === 'home' && (
+        <DraftsSheet key={`drafts-${draftsItemId ?? 'none'}`} item={draftsItem} onClose={() => setDraftsItemId(null)} onCopy={copyDraft} />
       )}
       {route.name === 'cleanup' && cleanupItem && cleanupItem.status === 'sold' && (
         <Cleanup

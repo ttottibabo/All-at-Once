@@ -77,7 +77,8 @@
 4. 판매 완료 시 팔린 앱을 제외한 **나머지 앱만** 체크리스트에 보여준다 (누락 0건). 앱이 1개뿐인 물건은 체크리스트 없이 바로 완료 처리.
 5. 미정리 알림: 판매 시각(sold_at)부터 3시간, 24시간에 각 1회, 물건당 최대 2회. v1은 실제 푸시 대신 홈 맨 위 경고 줄 "정리 안 한 글 n개 · {물건명} ({앱 이름})"로 보여준다.
 6. 저장 데이터: 브라우저 `localStorage` 만 사용한다. 읽기·쓰기는 모두 `try/catch` 로 감싸고, 실패하면 메모리 상태로 계속 동작한다.
-   - 물건: `{ id, title, price, defects, photos[], platforms[], status: "selling" | "sold" | "done", soldPlatform, soldAt, completedAt, cleaned: { [platform]: boolean } }`
+   - 물건: `{ id, title, price, defects, photos[], platforms[], status: "selling" | "sold" | "done", soldPlatform, soldAt, completedAt, cleaned: { [platform]: boolean }, drafts[] }`
+   - `drafts[]`: [저장하고 판매 시작] 시점의 앱별 초안 `{ platform, title, sentences[], isFallback }` (사용자 수정본 그대로). 홈 [초안 보기·복사]에서만 읽는다. 예전 데이터·예시 데이터에는 없을 수 있다 (UT-05, 2026-12-14 결정)
 
 ## 6. Mock 데이터 & 체험 장치
 

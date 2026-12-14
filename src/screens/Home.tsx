@@ -18,12 +18,13 @@ type Props = {
   onAdd: () => void
   onSold: (item: Item) => void
   onOpenCleanup: (id: string) => void
+  onViewDrafts: (id: string) => void
   onFillSample: () => void
   onAgeSold: () => void
 }
 
 /** 0-01 홈 · 판매 중 */
-export function Home({ loading, loadFailed, items, alerts, photoOf, onAdd, onSold, onOpenCleanup, onFillSample, onAgeSold }: Props) {
+export function Home({ loading, loadFailed, items, alerts, photoOf, onAdd, onSold, onOpenCleanup, onViewDrafts, onFillSample, onAgeSold }: Props) {
   const visible = items.filter((it) => it.status !== 'done')
   const sellingCount = visible.filter((it) => it.status === 'selling').length
   const hasSold = visible.some((it) => it.status === 'sold')
@@ -118,9 +119,17 @@ export function Home({ loading, loadFailed, items, alerts, photoOf, onAdd, onSol
                     <Button variant="secondary" onClick={once(() => onOpenCleanup(item.id))}>정리 계속하기</Button>
                   </div>
                 ) : (
-                  <Button variant="secondary" className="mt-3 w-full" onClick={once(() => onSold(item))}>
-                    판매 완료
-                  </Button>
+                  <div className={`mt-3 grid gap-2 ${item.drafts?.length ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {/* 저장된 초안이 있을 때만 (UT-05) */}
+                    {!!item.drafts?.length && (
+                      <Button variant="secondary" className="whitespace-nowrap px-2" onClick={once(() => onViewDrafts(item.id))}>
+                        초안 보기·복사
+                      </Button>
+                    )}
+                    <Button variant="secondary" onClick={once(() => onSold(item))}>
+                      판매 완료
+                    </Button>
+                  </div>
                 )}
               </li>
             )
