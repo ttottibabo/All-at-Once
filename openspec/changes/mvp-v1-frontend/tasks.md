@@ -8,7 +8,7 @@
 
 - [x] **FE-01** Vite + React + TypeScript + Tailwind 프로젝트 생성, Pretendard 폰트, 컬러 토큰(CLAUDE.md 3절) 설정, `npm run build` 통과 · 연결: —
 - [x] **FE-02** 440px 중앙 정렬 모바일 레이아웃 + 하단 고정 CTA + 토스트(2초) + 바텀시트 공통 컴포넌트 · 연결: T-01
-- [ ] **FE-03** `vercel.json` (SPA rewrites) 추가, Vercel 연결 후 첫 배포 확인 · 연결: — · ※ Vercel 계정 연결·배포는 사용자가 직접 (AI는 `vercel.json`까지) · 진행: `vercel.json` 완료, 첫 배포 확인 대기
+- [x] **FE-03** `vercel.json` (SPA rewrites) 추가, Vercel 연결 후 첫 배포 확인 · 연결: — · ※ Vercel 계정 연결·배포는 사용자가 직접 (AI는 `vercel.json`까지) · 2026-12-14 첫 배포 확인: https://all-at-once-two.vercel.app (깊은 경로 새로고침 404 없음)
 
 ## 1. 데이터 · Mock
 
@@ -32,7 +32,7 @@
 - [ ] **FE-15** AC 12개(이 중 AC-02-3은 v2 이관 → v1 테스트 11개) 수동 테스트(모바일 크롬·사파리·데스크톱 크롬) + 결과표 작성 · 연결: T-05 · ※ 모바일 사파리는 사용자가 직접 확인
 - [x] **FE-16** UT 과업 3개(T1 올리기 · T2 정리 · T3 오류 복구)가 처음부터 끝까지 막힘 없이 되는지 확인 · 연결: Day 08
   - 2026-12-14 결과 (내장 브라우저, 모바일 375px · 데스크톱): T1 올리기 통과 · T2 정리 통과(앱 1개 물건 즉시 완료 포함) · T3 오류 복구 통과(실패 → 다시 시도 → 기본 문구 → 저장) · [취소] 시 1-01 복귀·입력값 유지 확인
-- [ ] **FE-17** 최종 `npm run build` 통과 + Vercel 배포 URL을 Notion Day 11·README에 기록 · 연결: —
+- [ ] **FE-17** 최종 `npm run build` 통과 + Vercel 배포 URL을 Notion Day 11·README에 기록 · 연결: — · 진행: README 기록 완료, Notion Day 11 기록 대기
 
 ## 확정 필요 (막히면 여기 적고 보고)
 
