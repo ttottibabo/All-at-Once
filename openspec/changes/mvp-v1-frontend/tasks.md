@@ -13,7 +13,7 @@
 ## 1. 데이터 · Mock
 
 - [x] **FE-04** 물건 타입 정의 + localStorage 저장소(try/catch, 실패 시 메모리 대체) · spec P-02 · 연결: T-03
-- [ ] **FE-05** Mock 시나리오 3종 + `generateDrafts` (2.5초, forceFail) + `validateDraft` (가격·하자 일치 검사) + 기본 문구 템플릿 · spec 5·6절, P-01-③ · 연결: T-03, T-04
+- [x] **FE-05** Mock 시나리오 3종 + `generateDrafts` (2.5초, forceFail) + `validateDraft` (가격·하자 일치 검사) + 기본 문구 템플릿 · spec 5·6절, P-01-③ · 연결: T-03, T-04
 - [ ] **FE-06** 체험 도구 영역: [예시 데이터 채우기] · [오류 Fallback 체험] 토글 · [3시간 지난 것으로 보기] · 연결: —
 
 ## 2. 화면
