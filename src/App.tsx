@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Draft, DraftInput, Item } from './types'
+import type { Draft, DraftInput, Item, Platform } from './types'
 import { loadItems, saveItems } from './lib/storage'
 import { getAlerts, HOUR } from './lib/alerts'
 import { newId } from './lib/format'
@@ -11,6 +11,8 @@ import { Register, EMPTY_FORM, type FormState } from './screens/Register'
 import { DraftLoading } from './screens/DraftLoading'
 import { DraftResult, MAX_REGEN } from './screens/DraftResult'
 import { DraftError } from './screens/DraftError'
+import { SoldSheet } from './screens/SoldSheet'
+import { Cleanup } from './screens/Cleanup'
 
 type Route =
   | { name: 'home' }
@@ -18,6 +20,7 @@ type Route =
   | { name: 'draftLoading' }
   | { name: 'draftResult' }
   | { name: 'draftError'; reason: GenerateFailReason }
+  | { name: 'cleanup'; id: string }
 
 type GenKind = 'initial' | 'regen'
 
@@ -186,6 +189,39 @@ function AppInner() {
     toast('판매를 시작했어요. 각 앱에 글을 붙여 넣어 주세요.')
   }
 
+  /* ───────── 0-01 → 2-02 → 2-03 판매 완료·정리 ───────── */
+  const [sheetItemId, setSheetItemId] = useState<string | null>(null)
+  const sheetItem = items.find((it) => it.id === sheetItemId) ?? null
+
+  const updateItem = (id: string, fn: (it: Item) => Item) => setItems((prev) => prev.map((it) => (it.id === id ? fn(it) : it)))
+
+  const markSold = (item: Item) => {
+    // P-04②: 올린 앱이 1개면 시트·체크리스트 없이 바로 정리 완료
+    if (item.platforms.length === 1) {
+      const t = Date.now()
+      updateItem(item.id, (it) => ({ ...it, status: 'done', soldPlatform: it.platforms[0], soldAt: t, completedAt: t }))
+      toast('정리를 끝냈어요. 완료 시각을 기록했어요.')
+      return
+    }
+    setSheetItemId(item.id)
+  }
+
+  const pickSoldPlatform = (item: Item, platform: Platform) => {
+    const remaining = item.platforms.filter((p) => p !== platform)
+    const cleaned = Object.fromEntries(remaining.map((p) => [p, false])) as Item['cleaned']
+    updateItem(item.id, (it) => ({ ...it, status: 'sold', soldPlatform: platform, soldAt: Date.now(), completedAt: null, cleaned }))
+    setSheetItemId(null)
+    setRoute({ name: 'cleanup', id: item.id })
+  }
+
+  const finishCleanup = (id: string) => {
+    updateItem(id, (it) => ({ ...it, status: 'done', completedAt: Date.now() }))
+    setRoute({ name: 'home' })
+    toast('정리를 끝냈어요. 완료 시각을 기록했어요.')
+  }
+
+  const cleanupItem = route.name === 'cleanup' ? items.find((it) => it.id === route.id) : undefined
+
   return (
     <>
       {route.name === 'home' && (
@@ -196,8 +232,8 @@ function AppInner() {
           alerts={alerts}
           photoOf={(id) => photos[id]}
           onAdd={startRegister}
-          onSold={() => toast('FE-12에서 연결')}
-          onOpenCleanup={() => toast('FE-13에서 연결')}
+          onSold={markSold}
+          onOpenCleanup={(id) => setRoute({ name: 'cleanup', id })}
           onFillSample={fillSample}
           onAgeSold={ageSold}
         />
@@ -243,6 +279,17 @@ function AppInner() {
           onBack={() => setRoute({ name: 'register' })}
           forceFail={forceFail}
           onToggleFail={setForceFail}
+        />
+      )}
+      {route.name === 'home' && (
+        <SoldSheet key={sheetItemId ?? 'none'} item={sheetItem} onClose={() => setSheetItemId(null)} onPick={pickSoldPlatform} />
+      )}
+      {route.name === 'cleanup' && cleanupItem && cleanupItem.status === 'sold' && (
+        <Cleanup
+          item={cleanupItem}
+          onToggle={(p, checked) => updateItem(cleanupItem.id, (it) => ({ ...it, cleaned: { ...it.cleaned, [p]: checked } }))}
+          onFinish={() => finishCleanup(cleanupItem.id)}
+          onBack={() => setRoute({ name: 'home' })}
         />
       )}
     </>
