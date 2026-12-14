@@ -56,6 +56,9 @@ export function Register({ form, onChange, onBack, onSubmit, onFillSample, force
   }
   const showReq = (f: Field) => touched[f] && missing[f]
   const valid = isFormValid(form)
+  // 버튼이 꺼져 있을 때 남은 필수 칸 안내 (UT-07) — 화면 순서대로
+  const FIELD_LABEL: Record<Field, string> = { photos: '사진', title: '제목', price: '가격', defects: '하자·구성품', platforms: '올릴 앱' }
+  const missingLabels = (['photos', 'title', 'price', 'defects', 'platforms'] as Field[]).filter((f) => missing[f]).map((f) => FIELD_LABEL[f])
 
   const addPhotos = (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -95,9 +98,17 @@ export function Register({ form, onChange, onBack, onSubmit, onFillSample, force
       title="물건 올리기 · 1/2"
       onBack={onBack}
       bottom={
-        <Button block disabled={!valid || submitting} onClick={submit}>
-          앱별 초안 만들기
-        </Button>
+        <>
+          {!valid && missingLabels.length > 0 && (
+            <p aria-live="polite" className="mb-2 flex items-center justify-center gap-1 text-center text-[13px] font-medium text-sub">
+              <span aria-hidden="true">✎</span>
+              {missingLabels.join('·')} {missingLabels.length}칸을 채워 주세요
+            </p>
+          )}
+          <Button block disabled={!valid || submitting} onClick={submit}>
+            앱별 초안 만들기
+          </Button>
+        </>
       }
     >
       {/* 사진 */}
