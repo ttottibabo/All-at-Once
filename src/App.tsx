@@ -1,13 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Item } from './types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Draft, DraftInput, Item } from './types'
 import { loadItems, saveItems } from './lib/storage'
 import { getAlerts, HOUR } from './lib/alerts'
+import { newId } from './lib/format'
 import { scenarioItems, SCENARIOS, SAMPLE_PHOTO_URL } from './mocks/scenarios'
+import { buildFallbackDrafts, draftToText, generateDrafts, GenerateError, type GenerateFailReason } from './mocks/drafts'
 import { ToastProvider, useToast } from './components/Toast'
 import { Home } from './screens/Home'
 import { Register, EMPTY_FORM, type FormState } from './screens/Register'
+import { DraftLoading } from './screens/DraftLoading'
+import { DraftResult, MAX_REGEN } from './screens/DraftResult'
+import { DraftError } from './screens/DraftError'
 
-type Route = { name: 'home' } | { name: 'register' }
+type Route =
+  | { name: 'home' }
+  | { name: 'register' }
+  | { name: 'draftLoading' }
+  | { name: 'draftResult' }
+  | { name: 'draftError'; reason: GenerateFailReason }
+
+type GenKind = 'initial' | 'regen'
+
+function toInput(f: FormState): DraftInput {
+  return { title: f.title.trim(), price: Number(f.price), defects: f.defects.trim(), platforms: f.platforms }
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      const ok = document.execCommand('copy')
+      ta.remove()
+      return ok
+    } catch {
+      return false
+    }
+  }
+}
 
 function AppInner() {
   const toast = useToast()
@@ -16,10 +53,19 @@ function AppInner() {
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   // 사진은 저장하지 않고 이번 방문 동안 메모리에만 둔다 (P-02②)
-  const [photos] = useState<Record<string, string>>({})
+  const [photos, setPhotos] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [forceFail, setForceFail] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+
+  // 등록 흐름 상태 — 메모리에만 둔다 (spec 5-1)
+  const [drafts, setDrafts] = useState<Draft[] | null>(null)
+  const [filledByFallback, setFilledByFallback] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [regenUsed, setRegenUsed] = useState(0)
+  const failStreak = useRef(0)
+  const pendingKind = useRef<GenKind>('initial')
+  const abortRef = useRef<AbortController | null>(null)
 
   // 0-01 Loading: localStorage 읽기
   useEffect(() => {
@@ -41,6 +87,7 @@ function AppInner() {
 
   const alerts = useMemo(() => getAlerts(items, now), [items, now])
 
+  /* ───────── 체험 도구 ───────── */
   const fillSample = useCallback(() => setItems(scenarioItems()), [])
 
   const fillSampleForm = useCallback(() => {
@@ -54,16 +101,90 @@ function AppInner() {
     })
   }, [])
 
-  const startRegister = () => {
-    setForm(EMPTY_FORM)
-    setRoute({ name: 'register' })
-  }
-
   const ageSold = useCallback(() => {
     const t = Date.now()
     setItems((prev) => prev.map((it) => (it.status === 'sold' ? { ...it, soldAt: t - 3 * HOUR } : it)))
     setNow(t)
   }, [])
+
+  /* ───────── 1-01 → 2-01 등록 흐름 ───────── */
+  const startRegister = () => {
+    setForm(EMPTY_FORM)
+    setDrafts(null)
+    setFilledByFallback(false)
+    setConfirmed(false)
+    setRegenUsed(0)
+    failStreak.current = 0
+    setRoute({ name: 'register' })
+  }
+
+  const fillWithFallback = (input: DraftInput) => {
+    setDrafts(buildFallbackDrafts(input))
+    setFilledByFallback(true)
+    setConfirmed(false)
+    setRoute({ name: 'draftResult' })
+  }
+
+  const runGenerate = (kind: GenKind) => {
+    const input = toInput(form)
+    pendingKind.current = kind
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRoute({ name: 'draftLoading' })
+
+    generateDrafts(input, { forceFail, variant: kind === 'regen' ? regenUsed + 1 : 0, signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return
+        failStreak.current = 0
+        setDrafts(result)
+        setFilledByFallback(false)
+        setConfirmed(false) // 새 초안이 나오면 확인 체크는 풀린다
+        if (kind === 'regen') setRegenUsed((n) => Math.min(MAX_REGEN, n + 1)) // 실패·취소는 횟수에서 제외
+        setRoute({ name: 'draftResult' })
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        failStreak.current += 1
+        // P-01②: 같은 물건 2회 연속 실패 → 기본 문구로 2-01 채움
+        if (failStreak.current >= 2) {
+          failStreak.current = 0
+          fillWithFallback(input)
+          return
+        }
+        const reason: GenerateFailReason = err instanceof GenerateError ? err.reason : 'fail'
+        setRoute({ name: 'draftError', reason })
+      })
+  }
+
+  const cancelGenerate = () => {
+    abortRef.current?.abort()
+    setRoute({ name: 'register' })
+  }
+
+  const saveItem = () => {
+    if (!drafts || !confirmed) return
+    const input = toInput(form)
+    const id = newId()
+    const item: Item = {
+      id,
+      title: input.title,
+      price: input.price,
+      defects: input.defects,
+      photos: [],
+      platforms: input.platforms,
+      status: 'selling',
+      soldPlatform: null,
+      soldAt: null,
+      completedAt: null,
+      cleaned: {},
+    }
+    setItems((prev) => [item, ...prev])
+    if (form.photos[0]) setPhotos((p) => ({ ...p, [id]: form.photos[0].url }))
+    setDrafts(null)
+    setRoute({ name: 'home' })
+    toast('판매를 시작했어요. 각 앱에 글을 붙여 넣어 주세요.')
+  }
 
   return (
     <>
@@ -86,8 +207,40 @@ function AppInner() {
           form={form}
           onChange={setForm}
           onBack={() => setRoute({ name: 'home' })}
-          onSubmit={() => toast('FE-09에서 연결')}
+          onSubmit={() => runGenerate('initial')}
           onFillSample={fillSampleForm}
+          forceFail={forceFail}
+          onToggleFail={setForceFail}
+        />
+      )}
+      {route.name === 'draftLoading' && <DraftLoading onCancel={cancelGenerate} />}
+      {route.name === 'draftResult' && drafts && (
+        <DraftResult
+          drafts={drafts}
+          onChangeDraft={(platform, next) => setDrafts((ds) => ds && ds.map((d) => (d.platform === platform ? next : d)))}
+          filledByFallback={filledByFallback}
+          confirmed={confirmed}
+          onConfirm={setConfirmed}
+          regenUsed={regenUsed}
+          onRegen={() => runGenerate('regen')}
+          onCopy={async (d) => {
+            if (await copyText(draftToText(d))) toast('복사했어요')
+          }}
+          onSave={saveItem}
+          onBack={() => setRoute({ name: 'register' })}
+          forceFail={forceFail}
+          onToggleFail={setForceFail}
+        />
+      )}
+      {route.name === 'draftError' && (
+        <DraftError
+          reason={route.reason}
+          onRetry={() => runGenerate(pendingKind.current)}
+          onManual={() => {
+            failStreak.current = 0
+            fillWithFallback(toInput(form))
+          }}
+          onBack={() => setRoute({ name: 'register' })}
           forceFail={forceFail}
           onToggleFail={setForceFail}
         />
