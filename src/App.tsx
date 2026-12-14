@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Item } from './types'
 import { loadItems, saveItems } from './lib/storage'
 import { getAlerts, HOUR } from './lib/alerts'
-import { scenarioItems } from './mocks/scenarios'
+import { scenarioItems, SCENARIOS, SAMPLE_PHOTO_URL } from './mocks/scenarios'
 import { ToastProvider, useToast } from './components/Toast'
 import { Home } from './screens/Home'
+import { Register, EMPTY_FORM, type FormState } from './screens/Register'
 
-type Route = { name: 'home' }
+type Route = { name: 'home' } | { name: 'register' }
 
 function AppInner() {
   const toast = useToast()
@@ -16,6 +17,8 @@ function AppInner() {
   const [loadFailed, setLoadFailed] = useState(false)
   // 사진은 저장하지 않고 이번 방문 동안 메모리에만 둔다 (P-02②)
   const [photos] = useState<Record<string, string>>({})
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [forceFail, setForceFail] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   // 0-01 Loading: localStorage 읽기
@@ -36,10 +39,25 @@ function AppInner() {
     if (route.name === 'home') setNow(Date.now())
   }, [route])
 
-  void setRoute // FE-08부터 사용
   const alerts = useMemo(() => getAlerts(items, now), [items, now])
 
   const fillSample = useCallback(() => setItems(scenarioItems()), [])
+
+  const fillSampleForm = useCallback(() => {
+    const s = SCENARIOS[0]
+    setForm({
+      photos: [{ id: 'sample', url: SAMPLE_PHOTO_URL }],
+      title: s.title,
+      price: String(s.price),
+      defects: s.defects,
+      platforms: s.platforms,
+    })
+  }, [])
+
+  const startRegister = () => {
+    setForm(EMPTY_FORM)
+    setRoute({ name: 'register' })
+  }
 
   const ageSold = useCallback(() => {
     const t = Date.now()
@@ -56,11 +74,22 @@ function AppInner() {
           items={items}
           alerts={alerts}
           photoOf={(id) => photos[id]}
-          onAdd={() => toast('FE-08에서 연결')}
+          onAdd={startRegister}
           onSold={() => toast('FE-12에서 연결')}
           onOpenCleanup={() => toast('FE-13에서 연결')}
           onFillSample={fillSample}
           onAgeSold={ageSold}
+        />
+      )}
+      {route.name === 'register' && (
+        <Register
+          form={form}
+          onChange={setForm}
+          onBack={() => setRoute({ name: 'home' })}
+          onSubmit={() => toast('FE-09에서 연결')}
+          onFillSample={fillSampleForm}
+          forceFail={forceFail}
+          onToggleFail={setForceFail}
         />
       )}
     </>
