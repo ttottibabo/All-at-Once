@@ -6,7 +6,7 @@
 
 ## 0. 준비
 
-- [ ] **FE-01** Vite + React + TypeScript + Tailwind 프로젝트 생성, Pretendard 폰트, 컬러 토큰(CLAUDE.md 3절) 설정, `npm run build` 통과 · 연결: —
+- [x] **FE-01** Vite + React + TypeScript + Tailwind 프로젝트 생성, Pretendard 폰트, 컬러 토큰(CLAUDE.md 3절) 설정, `npm run build` 통과 · 연결: —
 - [ ] **FE-02** 440px 중앙 정렬 모바일 레이아웃 + 하단 고정 CTA + 토스트(2초) + 바텀시트 공통 컴포넌트 · 연결: T-01
 - [ ] **FE-03** `vercel.json` (SPA rewrites) 추가, Vercel 연결 후 첫 배포 확인 · 연결: — · ※ Vercel 계정 연결·배포는 사용자가 직접 (AI는 `vercel.json`까지)
 

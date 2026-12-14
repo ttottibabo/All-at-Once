@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* CLAUDE.md 3절 컬러 시스템 (60:30:10 · WCAG AA) */
+@theme {
+  --font-sans: "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-primary: #4F46E5;
+  --color-primary-dark: #4338CA;
+  --color-primary-soft: #EEF2FF;
+  --color-success: #047857;
+  --color-success-soft: #ECFDF5;
+  --color-warning: #B45309;
+  --color-warning-soft: #FFFBEB;
+  --color-error: #DC2626;
+  --color-error-soft: #FEF2F2;
+  --color-ink: #0F172A;
+  --color-sub: #475569;
+  --color-line: #E2E8F0;
+}
+
+html, body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+}
+
+button:disabled { cursor: not-allowed; }
